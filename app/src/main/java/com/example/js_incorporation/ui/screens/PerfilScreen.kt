@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
 
 private val AzulOscuro = Color(0xFF101A30)
 private val AzulTarjeta = Color(0xFF1D2A42)
@@ -59,11 +60,17 @@ fun PerfilScreen(
     val usuario by viewModel.usuarioActual.collectAsState()
     val context = LocalContext.current
 
+    val error by perfilViewModel.error.collectAsState()
+
+    LaunchedEffect(usuario?.rut) {
+        perfilViewModel.cargarFoto(usuario?.rut)
+    }
+
     val galeriaLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            perfilViewModel.actualizarImagenGaleria(uri)
+            perfilViewModel.guardarFoto(usuario?.rut, uri)
         }
     }
 
@@ -83,7 +90,7 @@ fun PerfilScreen(
         contract = ActivityResultContracts.TakePicture()
     ) { guardada ->
         if (guardada) {
-            perfilViewModel.actualizarImagenCamara(uriCamara)
+            perfilViewModel.guardarFoto(usuario?.rut, uriCamara)
         }
     }
 
@@ -182,6 +189,12 @@ fun PerfilScreen(
                         text = "Selecciona una imagen o toma una fotografía.",
                         color = Blanco
                     )
+                    error?.let {
+                        Text(
+                            text = it,
+                            color = Color(0xFFFF8A80)
+                        )
+                    }
 
                     Button(
                         onClick = {
