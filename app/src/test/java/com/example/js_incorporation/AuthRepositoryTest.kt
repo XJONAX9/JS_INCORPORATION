@@ -27,6 +27,7 @@ private class ApiFalsa : KaijuAuthApi {
     override suspend fun login(request: LoginKaijuRequest) = alLogin(request)
     override suspend fun listarUsuarios() = alListar()
     override suspend fun eliminarUsuario(id: Long) = alEliminar(id)
+    override suspend fun recuperarPassword(request: com.example.js_incorporation.network.RecuperarPasswordRequest) {}
 }
 
 class AuthRepositoryTest {

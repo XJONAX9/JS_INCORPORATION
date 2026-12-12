@@ -3,7 +3,6 @@ package com.example.js_incorporation.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -101,7 +100,13 @@ fun UsuariosScreen(
             ) {
                 items(usuarios) { usuario ->
                     val esYo = usuario.email.equals(actual?.email, ignoreCase = true)
-                    val esAdminCuenta = usuario.rol == Rol.ADMIN.name
+                    val rolParsed = runCatching { Rol.valueOf(usuario.rol) }.getOrNull()
+                    val colorRol = when (rolParsed) {
+                        Rol.ADMIN -> Color(0xFFFFD54F)
+                        Rol.SUPERVISOR -> Color(0xFF4FC3F7)
+                        Rol.AUDITOR -> Color(0xFFCE93D8)
+                        else -> Blanco
+                    }
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -128,8 +133,8 @@ fun UsuariosScreen(
                                 fontSize = 13.sp
                             )
                             Text(
-                                text = "Rol: ${runCatching { Rol.valueOf(usuario.rol).etiqueta }.getOrDefault(usuario.rol)}",
-                                color = if (esAdminCuenta) Color(0xFFFFD54F) else Blanco
+                                text = "Rol: ${rolParsed?.etiqueta ?: usuario.rol}",
+                                color = colorRol
                             )
 
                             Button(

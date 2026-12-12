@@ -3,6 +3,8 @@ package com.example.js_incorporation.ui.screens
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +30,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,7 +49,7 @@ import com.example.js_incorporation.ui.utils.validarRut
 import com.example.js_incorporation.viewmodels.RegistroViewModel
 import com.example.js_incorporation.viewmodels.ResultadoRegistro
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RegistroScreen(
     navController: NavController,
@@ -159,20 +160,21 @@ fun RegistroScreen(
 
             Text("Rol")
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Rol.entries.forEach { rol ->
-                    RadioButton(
-                        selected = rolSeleccionado == rol.name,
-                        onClick = {
-                            rolSeleccionado = rol.name
-                            registroViewModel.limpiarResultado()
-                        }
-                    )
-                    Text(rol.etiqueta)
-                    Spacer(modifier = Modifier.size(16.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = rolSeleccionado == rol.name,
+                            onClick = {
+                                rolSeleccionado = rol.name
+                                registroViewModel.limpiarResultado()
+                            }
+                        )
+                        Text(rol.etiqueta)
+                    }
                 }
             }
 

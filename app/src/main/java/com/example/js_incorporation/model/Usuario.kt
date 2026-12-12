@@ -2,7 +2,9 @@ package com.example.js_incorporation.model
 
 enum class Rol(val etiqueta: String) {
     BODEGA("Bodega"),
-    ADMIN("Admin")
+    ADMIN("Admin"),
+    SUPERVISOR("Supervisor"),
+    AUDITOR("Auditor")
 }
 
 data class Usuario(
@@ -14,3 +16,6 @@ data class Usuario(
 
 val Usuario?.esAdmin: Boolean
     get() = this?.rol == Rol.ADMIN
+
+val Usuario?.puedeGestionarInventario: Boolean
+    get() = this?.rol == Rol.ADMIN || this?.rol == Rol.BODEGA || this?.rol == Rol.SUPERVISOR
