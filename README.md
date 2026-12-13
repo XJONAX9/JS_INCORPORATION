@@ -15,6 +15,12 @@ La aplicación se encuentra conectada a un backend desarrollado en Spring Boot m
 
 ---
 
+## Planificación y Seguimiento (Trello)
+
+- **Tablero Trello:** [Kaiju Inventario](https://trello.com/invite/b/6b1f167c38d8f601b5251b56/ATTI37b66a73f89e74eb62ecc47ad4a10be1E58AC596/kaiju-inventario-eft)
+
+---
+
 ## Tecnologías Utilizadas
 
 ### Android
@@ -184,6 +190,15 @@ Para ejecutar las pruebas y generar el reporte de cobertura:
 ```
 
 El reporte HTML se genera en `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
+
+---
+
+## APK Firmado y Keystore (`.jks`)
+
+La configuración de firma de producción (`signingConfigs`) se encuentra definida en `app/build.gradle.kts`.
+
+- **Archivo Keystore (`.jks`)**: `keystore/kaiju_release.jks`
+- **APK Firmado (`release`)**: `app/release/app-release.apk`
 
 ---
 
