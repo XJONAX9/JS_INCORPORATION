@@ -2,9 +2,9 @@
 
 ## Descripción
 
-Kaiju Inventario es una aplicación móvil desarrollada para la asignatura DSY1105. Su objetivo es facilitar la administración de productos, el control de inventario y el registro de movimientos de stock mediante una interfaz móvil moderna desarrollada en Android.
+Kaiju Inventario es una aplicación móvil desarrollada para la asignatura DSY1105. Su objetivo es facilitar la administración de productos, el control de inventario y el registro de movimientos de stock mediante una interfaz móvil moderna desarrollada en Android bajo arquitectura MVVM.
 
-La aplicación se encuentra conectada a un backend desarrollado en Spring Boot mediante Retrofit, permitiendo la comunicación en tiempo real con servicios REST. El inicio de sesión y el registro de usuarios también se realizan contra este backend.
+La aplicación se encuentra conectada a un backend desarrollado en Spring Boot mediante Retrofit, permitiendo la comunicación en tiempo real con servicios REST protegidos con JWT. Además, incorpora persistencia local con Room para modo sin conexión, recursos nativos del dispositivo y consumo de una API externa.
 
 ---
 
@@ -20,13 +20,14 @@ La aplicación se encuentra conectada a un backend desarrollado en Spring Boot m
 ### Android
 
 - Kotlin
-- Jetpack Compose
+- Jetpack Compose (con transiciones animadas de navegación)
 - Navigation Compose
-- ViewModel
-- Retrofit
-- Room Database
-- DataStore
-- Coil
+- ViewModel & StateFlow (Arquitectura MVVM)
+- Retrofit & OkHttp (Interceptor JWT)
+- Room Database (caché local y soporte offline de productos)
+- DataStore (persistencia de configuración global)
+- Coil (carga de imágenes)
+- JUnit4, MockK, Kotlin Coroutines Test & JaCoCo (87 pruebas unitarias, 80% de cobertura)
 
 ### Consumo de APIs
 
@@ -37,167 +38,159 @@ La aplicación se encuentra conectada a un backend desarrollado en Spring Boot m
 
 ## Funcionalidades
 
-### Gestión de Usuarios
+### Gestión de Usuarios y Seguridad
 
-- Registro de usuario (nombre completo, RUT, correo, contraseña y confirmación de contraseña)
-- Inicio de sesión validado contra el backend
-- Validación de formato de correo, contraseña (mínimo 6 caracteres) y RUT chileno (con dígito verificador)
-- Roles de usuario: Admin y Bodega (ver tabla de permisos)
-- La primera cuenta registrada en el sistema queda como Admin; las demás quedan como Bodega
-- Sesión con token JWT, guardado mientras la aplicación está abierta
-- Mensajes de error entregados por el servidor (credenciales incorrectas, RUT o correo ya registrados, sin conexión)
-- Cierre de sesión (borra el usuario y el token)
-- Perfil de usuario (nombre, correo, RUT y rol)
-- Si la sesión vence o la cuenta es eliminada, la aplicación vuelve al inicio de sesión
-- Administración de usuarios (solo Admin): ver cuentas registradas, eliminarlas y cambiar su rol
+- Registro de usuario (nombre completo, RUT, correo, contraseña y confirmación de contraseña).
+- Inicio de sesión validado contra el backend con emisión de token JWT (`Authorization: Bearer <token>`).
+- Validación de formato de correo, contraseña (mínimo 6 caracteres) y RUT chileno (con dígito verificador).
+- **Recuperación de contraseña segura en 2 pasos**:
+  1. Solicitud de código temporal de 6 dígitos con validez de 10 minutos (sin revelar si el correo existe).
+  2. Confirmación del código y establecimiento de la nueva contraseña.
+- **4 Roles de usuario con privilegios diferenciados**: `ADMIN`, `BODEGA`, `SUPERVISOR` y `AUDITOR` (ver tabla de permisos).
+- La primera cuenta registrada en el sistema queda como `ADMIN`; las demás quedan como `BODEGA` por defecto.
+- **Perfil de usuario editable**: permite actualizar el nombre completo en el servidor y cambiar la foto de perfil usando cámara o galería.
+- Cierre de sesión (limpia usuario en memoria y token JWT) y redirección automática al inicio de sesión si el token vence o la cuenta es eliminada.
+- Administración de usuarios (solo `ADMIN`): ver cuentas registradas, eliminarlas y cambiar su rol.
 
 ### Roles y permisos
 
-| Acción | Admin | Bodega |
-|--------|:-----:|:------:|
-| Ver todos los productos y el stock | Sí | Sí |
-| Agregar productos | Sí | No |
-| Editar productos | Sí | No |
-| Eliminar productos | Sí | Sí |
-| Registrar entradas y salidas | Sí | Sí |
-| Ver movimientos de inventario | Sí | Sí |
-| Ver quién agregó cada producto y quién registró cada movimiento | Sí | No |
-| Ver usuarios registrados | Sí | No |
-| Eliminar cuentas y cambiar roles | Sí | No |
-| Cambiar configuraciones (Modo especial) | Sí | No |
+| Acción | Admin | Bodega | Supervisor | Auditor |
+|--------|:-----:|:------:|:----------:|:-------:|
+| Ver todos los productos y el stock | Sí | Sí | Sí | Sí |
+| Agregar productos | Sí | Sí | No | No |
+| Editar productos | Sí | Sí | No | No |
+| Eliminar productos | Sí | Sí | No | No |
+| Registrar entradas y salidas | Sí | Sí | Sí | No |
+| Ver movimientos de inventario | Sí | Sí | Sí | Sí |
+| Ver historial y responsables | Sí | Sí | Sí | Sí |
+| Ver usuarios registrados | Sí | No | No | No |
+| Eliminar cuentas y cambiar roles | Sí | No | No | No |
+| Cambiar configuraciones (Modo especial) | Sí | No | No | No |
 
-Los permisos se aplican en la aplicación (se ocultan las opciones) y también en el backend (que rechaza las acciones no permitidas).
+Los permisos se aplican tanto en la interfaz de usuario (ocultando o deshabilitando acciones no permitidas) como en el backend mediante Spring Security (retornando `403 Forbidden` ante accesos no autorizados).
 
-### Configuración global
+### Persistencia Local y Programación Orientada a Objetos
 
-El Modo especial se guarda en el servidor: cuando un Admin lo cambia, el cambio se aplica a todos los usuarios. Los usuarios Bodega pueden ver el estado, pero no modificarlo. DataStore guarda una copia local para cuando no hay conexión.
+- **Room Database (`AppDatabase` / `ProductoDao`)**: cada vez que se consultan o modifican productos desde el servidor, se sincronizan en SQLite local. Si se pierde la conexión a internet, la aplicación carga automáticamente el inventario almacenado en Room.
+- **DataStore**: almacena localmente el estado del Modo especial para consulta sin conexión.
+- **Polimorfismo en Operaciones de Inventario**: se implementa una jerarquía basada en `OperacionInventario` con las subclases `EntradaInventario` y `SalidaInventario`, utilizadas activamente en `ProductoViewModel` al registrar movimientos de stock.
 
-### Gestión de Inventario
+### Recursos Nativos
 
-- Crear productos
-- Editar productos
-- Eliminar productos
-- Consultar inventario
-- Visualizar stock mínimo
+- **Cámara (`CAMERA`)**: captura directa de fotografía para actualizar la imagen de perfil.
+- **Galería del dispositivo**: selección de imágenes almacenadas en el teléfono para el perfil.
+- **Vibración háptica (`VIBRATE` / `VibracionHelper`)**: retroalimentación física al guardar productos, eliminar registros o confirmar movimientos de inventario.
 
-### Gestión de Movimientos
+### Gestión de Inventario y Movimientos
 
-- Registrar entradas
-- Registrar salidas
-- Actualización automática de stock
-- Historial de movimientos
+- Crear, editar y eliminar productos con validación de stock mínimo y alertas visuales.
+- Registro de entradas y salidas con actualización automática de stock e historial completo.
+- Transiciones deslizantes entre pantallas y formularios con iconografía descriptiva.
 
 ### API Externa
 
-- Consulta de productos externos obtenidos desde Fake Store API.
-- Visualización de imágenes.
-- Visualización de categorías.
-- Visualización de precios.
+- Consulta de catálogo externo obtenido desde Fake Store API (`https://fakestoreapi.com`) con visualización de imágenes, categorías y precios.
 
 ---
 
 ## Arquitectura
 
-Android App
-↓
-ViewModel
-↓
-Repository (autenticación) / Retrofit
-↓
-Spring Boot API
-↓
-Base de Datos
+```text
+UI (Jetpack Compose + Animaciones + Recursos Nativos)
+        ↓
+ViewModel (MVVM + StateFlow)
+        ↓
+Repository / Retrofit (JWT)  ←→  Room Database / DataStore (Persistencia Local)
+        ↓
+Spring Boot Microservicios (REST API)
+```
 
 ---
 
-## API Propia
+## Endpoints Consumidos con Retrofit
 
-Backend desarrollado en Spring Boot para:
+### Autenticación, recuperación y usuarios
 
-- Autenticación de usuarios (registro e inicio de sesión)
-- Roles y permisos
-- Configuración global
-- Productos
-- Movimientos de Inventario
-
----
-
-## API Externa
-
-Fake Store API
-
-https://fakestoreapi.com
-
----
-
-## Funcionalidades Implementadas con Retrofit
-
-### Autenticación y usuarios
-
-- POST /api/v1/kaiju/auth/registro
-- POST /api/v1/kaiju/auth/login
-- GET /api/v1/kaiju/auth/usuarios (Admin)
-- DELETE /api/v1/kaiju/auth/usuarios/{id} (Admin)
-- PUT /api/v1/kaiju/auth/usuarios/{id}/rol (Admin)
+- `POST /api/v1/kaiju/auth/registro`
+- `POST /api/v1/kaiju/auth/login`
+- `POST /api/v1/kaiju/auth/recuperar-password/solicitar`
+- `POST /api/v1/kaiju/auth/recuperar-password/confirmar`
+- `PUT /api/v1/kaiju/auth/perfil`
+- `GET /api/v1/kaiju/auth/usuarios` (`ADMIN`)
+- `DELETE /api/v1/kaiju/auth/usuarios/{id}` (`ADMIN`)
+- `PUT /api/v1/kaiju/auth/usuarios/{id}/rol` (`ADMIN`)
 
 ### Configuración
 
-- GET /api/v1/kaiju/configuracion
-- PUT /api/v1/kaiju/configuracion (Admin)
+- `GET /api/v1/kaiju/configuracion`
+- `PUT /api/v1/kaiju/configuracion` (`ADMIN`)
 
 ### Productos
 
-- GET /productos
-- POST /productos
-- PUT /productos/{codigo}
-- DELETE /productos/{codigo}
+- `GET /productos`
+- `POST /productos` (`ADMIN`, `BODEGA`)
+- `PUT /productos/{codigo}` (`ADMIN`, `BODEGA`)
+- `DELETE /productos/{codigo}` (`ADMIN`, `BODEGA`)
 
 ### Movimientos
 
-- GET /movimientos
-- POST /movimientos
+- `GET /movimientos`
+- `POST /movimientos` (`ADMIN`, `BODEGA`, `SUPERVISOR`)
 
 ---
 
 ## Requisitos
 
-- Android 9.0 o superior
+- Android 9.0 (API 28) o superior
 - Android Studio
 - Backend Spring Boot ejecutándose
-- Conexión a internet
+- Conexión a internet (con respaldo local mediante Room)
 
 ---
 
 ## Configuración de la conexión al backend
 
-La dirección del backend se define en `network/RetrofitClient.kt`:
+La dirección del backend se define en `app/src/main/java/com/example/js_incorporation/network/RetrofitClient.kt`:
 
 ```kotlin
-private const val BASE_URL = "http://10.0.2.2:8080/"
+private const val BASE_URL = "[http://10.0.2.2:8080/](http://10.0.2.2:8080/)"
 ```
 
 - `10.0.2.2` funciona **solo en el emulador** de Android Studio (apunta al computador que lo ejecuta).
-- Si se usa un celular físico, reemplazar por la IP del computador en la red local (por ejemplo `http://192.168.1.50:8080/`).
-- Las llamadas de autenticación usan la misma dirección (`AUTH_URL = BASE_URL`).
-- Después de iniciar sesión, todas las llamadas envían el token en el encabezado `Authorization: Bearer <token>`.
+- Si se usa un dispositivo físico, reemplazar por la IP local del computador (por ejemplo `http://192.168.1.50:8080/`).
+
+---
+
+## Pruebas Unitarias y Cobertura
+
+El proyecto cuenta con **87 pruebas unitarias** ejecutadas con JUnit4, MockK y `kotlinx-coroutines-test`, alcanzando un **80% de cobertura total** medida con JaCoCo:
+
+- `LoginViewModelTest`
+- `RegistroViewModelTest`
+- `UsuariosViewModelTest`
+- `MainViewModelTest`
+- `ProductoViewModelTest`
+- `EstadoViewModelTest`
+- `ProductoExternoViewModelTest`
+- `PerfilViewModelTest`
+- `AuthRepositoryTest`
+- `OperacionInventarioTest` (polimorfismo)
+- `FotoPerfilStoreTest` y `SesionKaijuTest`
+
+Para ejecutar las pruebas y generar el reporte de cobertura:
+
+```bash
+./gradlew jacocoTestReport --rerun-tasks
+```
+
+El reporte HTML se genera en `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
 
 ---
 
 ## Ejecución
 
-1. Clonar repositorio.
-2. Abrir proyecto en Android Studio.
-3. Iniciar backend Spring Boot (`mvn spring-boot:run`).
-4. Ejecutar aplicación.
-5. Registrar un usuario e iniciar sesión.
-6. Utilizar funcionalidades.
-
----
-
-## Evidencias
-
-- Registro e inicio de sesión conectados mediante API REST.
-- CRUD conectado mediante API REST.
-- Consumo de API externa.
-- Integración Android + Spring Boot.
-- Pruebas unitarias desarrolladas para validación del backend.
+1. Clonar el repositorio.
+2. Abrir el proyecto en Android Studio y sincronizar Gradle.
+3. Iniciar el backend Spring Boot (`mvn spring-boot:run`).
+4. Ejecutar la aplicación en el emulador o dispositivo físico (o instalar `app/release/app-release.apk`).
+5. Registrar el primer usuario (rol `ADMIN`) e iniciar sesión.
