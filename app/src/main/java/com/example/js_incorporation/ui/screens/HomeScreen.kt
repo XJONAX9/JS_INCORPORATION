@@ -9,14 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -24,7 +26,6 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
@@ -42,12 +43,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.js_incorporation.model.Rol
 import com.example.js_incorporation.model.esAdmin
 import com.example.js_incorporation.navigation.Screen
 import com.example.js_incorporation.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 
 private val AzulOscuro = Color(0xFF101A30)
 private val AzulTarjeta = Color(0xFF1D2A42)
@@ -60,6 +60,7 @@ fun HomeScreen(viewModel: MainViewModel) {
     val scope = rememberCoroutineScope()
     val usuario by viewModel.usuarioActual.collectAsState()
     val esAdmin = usuario.esAdmin
+    val puedeCrearProducto = usuario?.rol == Rol.ADMIN || usuario?.rol == Rol.BODEGA
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -133,7 +134,6 @@ fun HomeScreen(viewModel: MainViewModel) {
                 )
             }
         ) { innerPadding ->
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -144,24 +144,22 @@ fun HomeScreen(viewModel: MainViewModel) {
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Text(
-                    text = "¡Bienvenido a Kaiju!",
-                    fontSize = 27.sp,
+                    text = "¡Bienvenido, ${usuario?.nombreCompleto ?: "Kaiju"}!",
+                    fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
                     color = Blanco
                 )
 
                 Text(
-                    text = "Gestiona tus productos y controla el inventario.",
-                    fontSize = 15.sp,
-                    color = Blanco
+                    text = "Rol activo: ${usuario?.rol?.name ?: "INVITADO"} • Gestiona y controla el inventario.",
+                    fontSize = 14.sp,
+                    color = Color(0xFF90CAF9)
                 )
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = AzulTarjeta
-                    )
+                    colors = CardDefaults.cardColors(containerColor = AzulTarjeta)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -182,14 +180,16 @@ fun HomeScreen(viewModel: MainViewModel) {
                         }
 
                         Text(
-                            text = "Consulta tus productos y revisa su stock.",
+                            text = if (puedeCrearProducto) {
+                                "Consulta tus productos, revisa su stock y registra movimientos."
+                            } else {
+                                "Consulta productos, revisa niveles de stock y audita movimientos."
+                            },
                             color = Blanco
                         )
 
                         Button(
-                            onClick = {
-                                viewModel.navigateTo(Screen.Inventario)
-                            },
+                            onClick = { viewModel.navigateTo(Screen.Inventario) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Ver inventario")
@@ -197,13 +197,11 @@ fun HomeScreen(viewModel: MainViewModel) {
                     }
                 }
 
-                if (usuario != null) {
+                if (puedeCrearProducto) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = AzulTarjeta
-                        )
+                        colors = CardDefaults.cardColors(containerColor = AzulTarjeta)
                     ) {
                         Column(
                             modifier = Modifier.padding(20.dp),
@@ -229,9 +227,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                             )
 
                             Button(
-                                onClick = {
-                                    viewModel.navigateTo(Screen.RegistroProducto)
-                                },
+                                onClick = { viewModel.navigateTo(Screen.RegistroProducto) },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Registrar producto")
@@ -244,9 +240,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = AzulTarjeta
-                        )
+                        colors = CardDefaults.cardColors(containerColor = AzulTarjeta)
                     ) {
                         Column(
                             modifier = Modifier.padding(20.dp),
@@ -272,9 +266,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                             )
 
                             Button(
-                                onClick = {
-                                    viewModel.navigateTo(Screen.Usuarios)
-                                },
+                                onClick = { viewModel.navigateTo(Screen.Usuarios) },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Administrar usuarios")
@@ -286,9 +278,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = AzulTarjeta
-                    )
+                    colors = CardDefaults.cardColors(containerColor = AzulTarjeta)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -314,9 +304,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                         )
 
                         Button(
-                            onClick = {
-                                viewModel.navigateTo(Screen.ModoEspecial)
-                            },
+                            onClick = { viewModel.navigateTo(Screen.ModoEspecial) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Abrir modo especial")
@@ -329,9 +317,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = AzulTarjeta
-                    )
+                    colors = CardDefaults.cardColors(containerColor = AzulTarjeta)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -348,11 +334,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                             color = Blanco
                         )
                         Button(
-                            onClick = {
-                                viewModel.navigateTo(
-                                    Screen.CatalogoExterno
-                                )
-                            },
+                            onClick = { viewModel.navigateTo(Screen.CatalogoExterno) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Ver catálogo")

@@ -36,6 +36,8 @@ class ProductoViewModelTest {
     @Before
     fun setup() {
         application = mockk(relaxed = true)
+        every { application.applicationContext } returns null
+
         productoApiMock = mockk(relaxed = true)
         movimientoApiMock = mockk(relaxed = true)
 
@@ -54,6 +56,7 @@ class ProductoViewModelTest {
 
     @Test
     fun `cargarProductosDesdeApi actualiza la lista de productos`() = runTest {
+        advanceUntilIdle()
         val productosFalsos = listOf(
             mockk<Producto>(relaxed = true) {
                 every { codigo } returns "KAI-01"
@@ -75,6 +78,7 @@ class ProductoViewModelTest {
 
     @Test
     fun `cargarMovimientosDesdeApi actualiza la lista de movimientos`() = runTest {
+        advanceUntilIdle()
         val movsFalsos = listOf(mockk<MovimientoDto>(relaxed = true))
         coEvery { movimientoApiMock.obtenerMovimientos() } returns movsFalsos
 
@@ -86,6 +90,7 @@ class ProductoViewModelTest {
 
     @Test
     fun `limpiar vacia las listas de productos y movimientos`() = runTest {
+        advanceUntilIdle()
         coEvery { productoApiMock.obtenerProductos() } returns listOf(mockk(relaxed = true))
         viewModel.cargarProductosDesdeApi()
         advanceUntilIdle()
@@ -94,5 +99,71 @@ class ProductoViewModelTest {
 
         assertTrue(viewModel.productos.value.isEmpty())
         assertTrue(viewModel.movimientosApi.value.isEmpty())
+    }
+
+    @Test
+    fun `registrarProductoDesdeApi llama a API y recarga productos`() = runTest {
+        advanceUntilIdle()
+        val prod = Producto("KAI-03", "Mothra", "Figuras", 8, 2)
+        coEvery { productoApiMock.obtenerProductos() } returns listOf(prod)
+
+        viewModel.registrarProductoDesdeApi(prod)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.productos.value.size)
+        assertEquals("Mothra", viewModel.productos.value[0].nombre)
+    }
+
+    @Test
+    fun `editarProductoDesdeApi actualiza y recarga productos`() = runTest {
+        advanceUntilIdle()
+        val prodEditado = Producto("KAI-01", "Godzilla Evo", "Figuras", 15, 3)
+        coEvery { productoApiMock.obtenerProductos() } returns listOf(prodEditado)
+
+        viewModel.editarProductoDesdeApi(prodEditado)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.productos.value.size)
+        assertEquals("Godzilla Evo", viewModel.productos.value[0].nombre)
+    }
+
+    @Test
+    fun `eliminarProductoDesdeApi elimina y recarga lista vacia`() = runTest {
+        advanceUntilIdle()
+        coEvery { productoApiMock.obtenerProductos() } returns emptyList()
+
+        viewModel.eliminarProductoDesdeApi("KAI-01")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.productos.value.isEmpty())
+    }
+
+    @Test
+    fun `registrarMovimientoDesdeApi usa polimorfismo y recarga listas`() = runTest {
+        advanceUntilIdle()
+        coEvery { movimientoApiMock.registrarMovimiento(any()) } returns mockk(relaxed = true)
+        coEvery { movimientoApiMock.obtenerMovimientos() } returns listOf(mockk(relaxed = true))
+
+        viewModel.registrarMovimientoDesdeApi("KAI-01", 5, esEntrada = true)
+        viewModel.registrarMovimientoDesdeApi("KAI-01", 2, esEntrada = false)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.movimientosApi.value.size)
+    }
+
+    @Test
+    fun `cargarProductosDesdeApi maneja error de red sin romper el estado`() = runTest {
+        advanceUntilIdle()
+        val prodInicial = Producto("KAI-01", "Godzilla", "Figuras", 10, 2)
+        coEvery { productoApiMock.obtenerProductos() } returns listOf(prodInicial)
+        viewModel.cargarProductosDesdeApi()
+        advanceUntilIdle()
+
+        coEvery { productoApiMock.obtenerProductos() } throws RuntimeException("Sin conexión")
+        viewModel.cargarProductosDesdeApi()
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.productos.value.size)
+        assertEquals("Godzilla", viewModel.productos.value[0].nombre)
     }
 }

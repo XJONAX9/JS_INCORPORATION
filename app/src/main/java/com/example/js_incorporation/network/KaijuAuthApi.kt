@@ -1,10 +1,10 @@
 package com.example.js_incorporation.network
 
-import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 
 data class RegistroKaijuRequest(
@@ -35,9 +35,27 @@ data class LoginKaijuResponse(
     val usuario: UsuarioKaijuResponse
 )
 
+data class SolicitarRecuperacionRequest(
+    val email: String
+)
+
+data class SolicitarRecuperacionResponse(
+    val mensaje: String,
+    val codigoDemo: String? = null
+)
+
 data class RecuperarPasswordRequest(
     val email: String,
+    val codigo: String,
     val nuevaPassword: String
+)
+
+data class MensajeResponse(
+    val mensaje: String
+)
+
+data class ActualizarPerfilRequest(
+    val nombreCompleto: String
 )
 
 interface KaijuAuthApi {
@@ -53,6 +71,12 @@ interface KaijuAuthApi {
     @DELETE("api/v1/kaiju/auth/usuarios/{id}")
     suspend fun eliminarUsuario(@Path("id") id: Long)
 
+    @PUT("api/v1/kaiju/auth/perfil")
+    suspend fun actualizarPerfil(@Body request: ActualizarPerfilRequest): UsuarioKaijuResponse
+
+    @POST("api/v1/kaiju/auth/solicitar-recuperacion")
+    suspend fun solicitarRecuperacion(@Body request: SolicitarRecuperacionRequest): SolicitarRecuperacionResponse
+
     @POST("api/v1/kaiju/auth/recuperar-password")
-    suspend fun recuperarPassword(@Body request: RecuperarPasswordRequest)
+    suspend fun recuperarPassword(@Body request: RecuperarPasswordRequest): MensajeResponse
 }

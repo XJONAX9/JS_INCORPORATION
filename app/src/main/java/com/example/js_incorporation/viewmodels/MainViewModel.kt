@@ -25,6 +25,10 @@ class MainViewModel : ViewModel() {
         _usuarioActual.value = usuario
     }
 
+    fun actualizarNombreUsuario(nuevoNombre: String) {
+        _usuarioActual.value = _usuarioActual.value?.copy(nombreCompleto = nuevoNombre)
+    }
+
     fun cerrarSesion() {
         _usuarioActual.value = null
         SesionKaiju.cerrar()
@@ -50,4 +54,3 @@ class MainViewModel : ViewModel() {
         }
     }
 }
-

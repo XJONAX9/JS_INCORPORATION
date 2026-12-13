@@ -1,41 +1,46 @@
 package com.example.js_incorporation
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import android.widget.Toast
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.js_incorporation.navigation.NavigationEvent
 import com.example.js_incorporation.model.esAdmin
+import com.example.js_incorporation.navigation.NavigationEvent
 import com.example.js_incorporation.navigation.Screen
 import com.example.js_incorporation.repository.SesionKaiju
-import com.example.js_incorporation.ui.screens.UsuariosScreen
+import com.example.js_incorporation.ui.screens.BienvenidaScreen
+import com.example.js_incorporation.ui.screens.CatalogoExternoScreen
+import com.example.js_incorporation.ui.screens.HistorialMovimientosScreen
 import com.example.js_incorporation.ui.screens.HomeScreen
 import com.example.js_incorporation.ui.screens.InventarioScreen
-import com.example.js_incorporation.ui.screens.PerfilScreen
-import com.example.js_incorporation.ui.screens.RegistroScreen
+import com.example.js_incorporation.ui.screens.LoginScreen
 import com.example.js_incorporation.ui.screens.ModoEspecialScreen
-import com.example.js_incorporation.ui.screens.RegistroProductoScreen
 import com.example.js_incorporation.ui.screens.MovimientoScreen
-import com.example.js_incorporation.ui.screens.HistorialMovimientosScreen
+import com.example.js_incorporation.ui.screens.PerfilScreen
+import com.example.js_incorporation.ui.screens.RegistroProductoScreen
+import com.example.js_incorporation.ui.screens.RegistroScreen
+import com.example.js_incorporation.ui.screens.UsuariosScreen
 import com.example.js_incorporation.ui.theme.JS_INCORPORATIONTheme
+import com.example.js_incorporation.viewmodels.EstadoViewModel
 import com.example.js_incorporation.viewmodels.MainViewModel
 import com.example.js_incorporation.viewmodels.ProductoViewModel
-import com.example.js_incorporation.viewmodels.EstadoViewModel
 import kotlinx.coroutines.flow.collectLatest
-import com.example.js_incorporation.ui.screens.BienvenidaScreen
-import com.example.js_incorporation.ui.screens.LoginScreen
-import com.example.js_incorporation.ui.screens.CatalogoExternoScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,7 +102,31 @@ class MainActivity : ComponentActivity() {
                 ) {
                     NavHost(
                         navController = navController,
-                        startDestination = Screen.Bienvenida.route
+                        startDestination = Screen.Bienvenida.route,
+                        enterTransition = {
+                            slideInHorizontally(
+                                initialOffsetX = { fullWidth -> fullWidth },
+                                animationSpec = tween(300)
+                            ) + fadeIn(animationSpec = tween(300))
+                        },
+                        exitTransition = {
+                            slideOutHorizontally(
+                                targetOffsetX = { fullWidth -> -fullWidth / 3 },
+                                animationSpec = tween(300)
+                            ) + fadeOut(animationSpec = tween(300))
+                        },
+                        popEnterTransition = {
+                            slideInHorizontally(
+                                initialOffsetX = { fullWidth -> -fullWidth / 3 },
+                                animationSpec = tween(300)
+                            ) + fadeIn(animationSpec = tween(300))
+                        },
+                        popExitTransition = {
+                            slideOutHorizontally(
+                                targetOffsetX = { fullWidth -> fullWidth },
+                                animationSpec = tween(300)
+                            ) + fadeOut(animationSpec = tween(300))
+                        }
                     ) {
                         composable(Screen.Bienvenida.route) {
                             BienvenidaScreen(
@@ -110,7 +139,6 @@ class MainActivity : ComponentActivity() {
                         composable(Screen.Login.route) {
                             LoginScreen(
                                 viewModel = viewModel,
-
                                 onLoginClick = {
                                     productoViewModel.cargarProductosDesdeApi()
                                     estadoViewModel.recargar()
@@ -120,7 +148,6 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 },
-
                                 onRegistrarseClick = {
                                     navController.navigate("registro")
                                 }
@@ -147,9 +174,7 @@ class MainActivity : ComponentActivity() {
                                 productoViewModel = productoViewModel,
                                 estadoViewModel = estadoViewModel,
                                 alRegistrar = {
-                                    navController.navigate(
-                                        Screen.RegistroProducto.route
-                                    )
+                                    navController.navigate(Screen.RegistroProducto.route)
                                 }
                             )
                         }
@@ -157,14 +182,8 @@ class MainActivity : ComponentActivity() {
                         composable(Screen.RegistroProducto.route) {
                             RegistroProductoScreen(
                                 productoViewModel = productoViewModel,
-                                alRegistrar = {
-                                    navController.popBackStack()
-                                },
-
-                                alVolver = {
-                                    navController.popBackStack()
-                                }
-
+                                alRegistrar = { navController.popBackStack() },
+                                alVolver = { navController.popBackStack() }
                             )
                         }
 
@@ -186,9 +205,7 @@ class MainActivity : ComponentActivity() {
                         composable(Screen.Usuarios.route) {
                             UsuariosScreen(
                                 viewModel = viewModel,
-                                alVolver = {
-                                    navController.popBackStack()
-                                },
+                                alVolver = { navController.popBackStack() },
                                 alEliminarCuentaPropia = {
                                     viewModel.cerrarSesion()
                                     productoViewModel.limpiar()
@@ -211,9 +228,7 @@ class MainActivity : ComponentActivity() {
                         composable(Screen.Movimientos.route) {
                             MovimientoScreen(
                                 productoViewModel = productoViewModel,
-                                alVolver = {
-                                    navController.popBackStack()
-                                }
+                                alVolver = { navController.popBackStack() }
                             )
                         }
 
@@ -221,9 +236,7 @@ class MainActivity : ComponentActivity() {
                             HistorialMovimientosScreen(
                                 mostrarAutor = usuarioActual.esAdmin,
                                 productoViewModel = productoViewModel,
-                                alVolver = {
-                                    navController.popBackStack()
-                                }
+                                alVolver = { navController.popBackStack() }
                             )
                         }
                     }

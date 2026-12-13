@@ -4,8 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.js_incorporation.model.Rol
 import com.example.js_incorporation.model.Usuario
-import com.example.js_incorporation.network.RecuperarPasswordRequest
-import com.example.js_incorporation.network.RetrofitClient
 import com.example.js_incorporation.network.UsuarioKaijuResponse
 import com.example.js_incorporation.repository.AuthException
 import com.example.js_incorporation.repository.AuthRepository
@@ -49,19 +47,36 @@ class LoginViewModel(
         }
     }
 
-    fun recuperarPassword(
+    fun solicitarCodigoRecuperacion(
         email: String,
-        nuevaPassword: String,
-        onResult: (Boolean, String) -> Unit
+        onResult: (ok: Boolean, mensaje: String, codigoDemo: String?) -> Unit
     ) {
         viewModelScope.launch {
             try {
-                RetrofitClient.kaijuAuthApi.recuperarPassword(
-                    RecuperarPasswordRequest(email, nuevaPassword)
-                )
-                onResult(true, "Contraseña actualizada. Ya puedes iniciar sesión.")
+                val resp = repository.solicitarRecuperacion(email)
+                onResult(true, resp.mensaje, resp.codigoDemo)
+            } catch (e: AuthException) {
+                onResult(false, e.message ?: "Error al solicitar código", null)
             } catch (e: Exception) {
-                onResult(false, "No se encontró el correo o error de conexión.")
+                onResult(false, "Error de conexión con el servidor", null)
+            }
+        }
+    }
+
+    fun confirmarRecuperacionPassword(
+        email: String,
+        codigo: String,
+        nuevaPassword: String,
+        onResult: (ok: Boolean, mensaje: String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val msg = repository.recuperarPassword(email, codigo, nuevaPassword)
+                onResult(true, "$msg. Ya puedes iniciar sesión.")
+            } catch (e: AuthException) {
+                onResult(false, e.message ?: "Código inválido o expirado")
+            } catch (e: Exception) {
+                onResult(false, "Error de conexión con el servidor")
             }
         }
     }

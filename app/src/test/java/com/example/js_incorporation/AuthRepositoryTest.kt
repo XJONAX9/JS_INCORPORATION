@@ -1,9 +1,14 @@
 package com.example.js_incorporation
 
+import com.example.js_incorporation.network.ActualizarPerfilRequest
 import com.example.js_incorporation.network.KaijuAuthApi
 import com.example.js_incorporation.network.LoginKaijuRequest
 import com.example.js_incorporation.network.LoginKaijuResponse
+import com.example.js_incorporation.network.MensajeResponse
+import com.example.js_incorporation.network.RecuperarPasswordRequest
 import com.example.js_incorporation.network.RegistroKaijuRequest
+import com.example.js_incorporation.network.SolicitarRecuperacionRequest
+import com.example.js_incorporation.network.SolicitarRecuperacionResponse
 import com.example.js_incorporation.network.UsuarioKaijuResponse
 import com.example.js_incorporation.repository.AuthException
 import com.example.js_incorporation.repository.AuthRepository
@@ -22,12 +27,17 @@ private class ApiFalsa : KaijuAuthApi {
     var alRegistrar: (RegistroKaijuRequest) -> UsuarioKaijuResponse = { throw IllegalStateException() }
     var alListar: () -> List<UsuarioKaijuResponse> = { emptyList() }
     var alEliminar: (Long) -> Unit = { }
+    var alActualizarPerfil: (ActualizarPerfilRequest) -> UsuarioKaijuResponse = { throw IllegalStateException() }
+    var alSolicitarRecuperacion: (SolicitarRecuperacionRequest) -> SolicitarRecuperacionResponse = { throw IllegalStateException() }
+    var alRecuperarPassword: (RecuperarPasswordRequest) -> MensajeResponse = { throw IllegalStateException() }
 
     override suspend fun registrar(request: RegistroKaijuRequest) = alRegistrar(request)
     override suspend fun login(request: LoginKaijuRequest) = alLogin(request)
     override suspend fun listarUsuarios() = alListar()
     override suspend fun eliminarUsuario(id: Long) = alEliminar(id)
-    override suspend fun recuperarPassword(request: com.example.js_incorporation.network.RecuperarPasswordRequest) {}
+    override suspend fun actualizarPerfil(request: ActualizarPerfilRequest) = alActualizarPerfil(request)
+    override suspend fun solicitarRecuperacion(request: SolicitarRecuperacionRequest) = alSolicitarRecuperacion(request)
+    override suspend fun recuperarPassword(request: RecuperarPasswordRequest) = alRecuperarPassword(request)
 }
 
 class AuthRepositoryTest {
@@ -148,5 +158,69 @@ class AuthRepositoryTest {
         }
 
         assertEquals("Error del servidor (500)", error.message)
+    }
+
+    @Test
+    fun actualizarPerfilEnviaNombreLimpio() = runBlocking {
+        var enviado: ActualizarPerfilRequest? = null
+        api.alActualizarPerfil = {
+            enviado = it
+            usuario.copy(nombreCompleto = it.nombreCompleto)
+        }
+
+        val resp = repository.actualizarPerfil("  Ana Maria Soto  ")
+
+        assertEquals("Ana Maria Soto", enviado?.nombreCompleto)
+        assertEquals("Ana Maria Soto", resp.nombreCompleto)
+    }
+
+    @Test
+    fun recuperarPasswordEnviaCodigoYEmailNormalizado() = runBlocking {
+        var enviado: RecuperarPasswordRequest? = null
+        api.alRecuperarPassword = {
+            enviado = it
+            MensajeResponse("Contraseña actualizada correctamente")
+        }
+
+        val msg = repository.recuperarPassword(" ANA@KAIJU.CL ", " 123456 ", "nueva123")
+
+        assertEquals("ana@kaiju.cl", enviado?.email)
+        assertEquals("123456", enviado?.codigo)
+        assertEquals("nueva123", enviado?.nuevaPassword)
+        assertEquals("Contraseña actualizada correctamente", msg)
+    }
+
+    @Test
+    fun solicitarRecuperacionNormalizaEmailYRetornaCodigo() = runBlocking {
+        var enviado: SolicitarRecuperacionRequest? = null
+        api.alSolicitarRecuperacion = {
+            enviado = it
+            SolicitarRecuperacionResponse("Código generado", "123456")
+        }
+
+        val resp = repository.solicitarRecuperacion("  ANA@Kaiju.CL ")
+
+        assertEquals("ana@kaiju.cl", enviado?.email)
+        assertEquals("123456", resp.codigoDemo)
+    }
+
+    @Test
+    fun eliminarUsuarioExitosoNoLanzaError() = runBlocking {
+        var eliminadoId: Long? = null
+        api.alEliminar = { eliminadoId = it }
+
+        repository.eliminarUsuario(7L)
+
+        assertEquals(7L, eliminadoId)
+    }
+
+    @Test
+    fun listarUsuariosExitosoRetornaLista() = runBlocking {
+        api.alListar = { listOf(usuario) }
+
+        val lista = repository.listarUsuarios()
+
+        assertEquals(1, lista.size)
+        assertEquals("ana@kaiju.cl", lista[0].email)
     }
 }

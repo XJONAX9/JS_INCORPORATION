@@ -1,10 +1,14 @@
 package com.example.js_incorporation.repository
 
+import com.example.js_incorporation.network.ActualizarPerfilRequest
 import com.example.js_incorporation.network.KaijuAuthApi
 import com.example.js_incorporation.network.LoginKaijuRequest
 import com.example.js_incorporation.network.LoginKaijuResponse
+import com.example.js_incorporation.network.RecuperarPasswordRequest
 import com.example.js_incorporation.network.RegistroKaijuRequest
 import com.example.js_incorporation.network.RetrofitClient
+import com.example.js_incorporation.network.SolicitarRecuperacionRequest
+import com.example.js_incorporation.network.SolicitarRecuperacionResponse
 import com.example.js_incorporation.network.UsuarioKaijuResponse
 import com.google.gson.Gson
 import retrofit2.HttpException
@@ -45,6 +49,27 @@ class AuthRepository(
     suspend fun eliminarUsuario(id: Long) =
         llamar(mensaje401 = MENSAJE_SESION) { api.eliminarUsuario(id) }
 
+    suspend fun actualizarPerfil(nombreCompleto: String): UsuarioKaijuResponse =
+        llamar(mensaje401 = MENSAJE_SESION) {
+            api.actualizarPerfil(ActualizarPerfilRequest(nombreCompleto.trim()))
+        }
+
+    suspend fun solicitarRecuperacion(email: String): SolicitarRecuperacionResponse =
+        llamar {
+            api.solicitarRecuperacion(SolicitarRecuperacionRequest(email.trim().lowercase()))
+        }
+
+    suspend fun recuperarPassword(email: String, codigo: String, nuevaPassword: String): String =
+        llamar {
+            api.recuperarPassword(
+                RecuperarPasswordRequest(
+                    email = email.trim().lowercase(),
+                    codigo = codigo.trim(),
+                    nuevaPassword = nuevaPassword
+                )
+            ).mensaje
+        }
+
     private companion object {
         const val MENSAJE_SESION = "Sesión no válida. Inicia sesión nuevamente"
     }
@@ -71,7 +96,7 @@ class AuthRepository(
     private fun leerMensaje(cuerpo: String?): String? =
         try {
             val json = Gson().fromJson(cuerpo, Map::class.java)
-            (json?.get("message") ?: json?.get("mensaje"))?.toString()
+            (json?.get("error") ?: json?.get("message") ?: json?.get("mensaje"))?.toString()
         } catch (e: Exception) {
             null
         }
