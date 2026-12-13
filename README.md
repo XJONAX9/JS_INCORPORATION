@@ -156,16 +156,12 @@ Spring Boot Microservicios (REST API)
 
 ## Configuración de la conexión al backend
 
-La dirección del backend se define en `app/src/main/java/com/example/js_incorporation/network/RetrofitClient.kt`:
+La dirección del backend desplegado en AWS EC2 se define en `app/src/main/java/com/example/js_incorporation/network/RetrofitClient.kt`:
 
 ```kotlin
-private const val BASE_URL = "[http://10.0.2.2:8080/](http://10.0.2.2:8080/)"
+private const val BASE_URL = "http://34.232.156.119:8080/"
+private const val FAKESTORE_URL = "https://fakestoreapi.com/"
 ```
-
-- `10.0.2.2` funciona **solo en el emulador** de Android Studio (apunta al computador que lo ejecuta).
-- Si se usa un dispositivo físico, reemplazar por la IP local del computador (por ejemplo `http://192.168.1.50:8080/`).
-
----
 
 ## Pruebas Unitarias y Cobertura
 
