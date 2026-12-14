@@ -187,14 +187,6 @@ Para ejecutar las pruebas y generar el reporte de cobertura:
 
 El reporte HTML se genera en `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
 
----
-
-## APK Firmado y Keystore (`.jks`)
-
-La configuración de firma de producción (`signingConfigs`) se encuentra definida en `app/build.gradle.kts`.
-
-- **Archivo Keystore (`.jks`)**: `keystore/kaiju_release.jks`
-- **APK Firmado (`release`)**: `app/release/app-release.apk`
 
 ---
 
